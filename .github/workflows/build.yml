@@ -1,0 +1,34 @@
+name: APK yasa
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Taslamany ac
+        run: |
+          if [ -f gokdepe.zip ]; then unzip -o gokdepe.zip -x '.github/*'; fi
+          if [ -f products.json ]; then cp products.json app/src/main/assets/; fi
+          if ls *.jpg *.png >/dev/null 2>&1; then cp $(ls *.jpg *.png 2>/dev/null) app/src/main/assets/img/; fi
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - name: Yygna
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/key.jks"
+          fi
+          gradle assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GokdepeMobile
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/release/*.aab
